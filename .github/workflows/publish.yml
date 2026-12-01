@@ -1,6 +1,10 @@
 name: Publicar Kanban
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/publish.yml
 permissions:
   contents: read
 concurrency:
