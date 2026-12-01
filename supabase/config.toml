@@ -1,0 +1,3 @@
+project_id = "santa-paula-kanban"
+[functions.sync-kanban]
+verify_jwt = false
