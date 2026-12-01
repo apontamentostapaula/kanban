@@ -1,17 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { mkdir, mkdtemp, rm, rmdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
 test('filters old active sofas, preserves simultaneous positions and exports XLSX', {timeout:30000}, async () => {
   const port = 4371;
   const url = 'http://127.0.0.1:' + port;
+  await mkdir('private',{recursive:true});
+  const probeDir = await mkdtemp(join('private','browser-test-'));
+  const probe = join(probeDir,'snapshot.json');
   const server = spawn(process.execPath,['node_modules/vite/bin/vite.js','--mode','test','--port',String(port),'--strictPort'],{
     env:{...process.env,VITE_SUPABASE_URL:'',VITE_SUPABASE_PUBLISHABLE_KEY:''},stdio:'ignore',
   });
   let browser;
   try {
+    await writeFile(probe,JSON.stringify({marker:'kanban-private-test'}));
     for (let i=0; i<50; i++) {
       if (await fetch(url).then(r=>r.ok).catch(()=>false)) break;
       await wait(200);
@@ -42,9 +48,13 @@ test('filters old active sofas, preserves simultaneous positions and exports XLS
     const pending = page.waitForEvent('download');
     await page.getByRole('button',{name:'Excel',exact:true}).click();
     assert.equal((await pending).suggestedFilename(),'santa-paula-kanban.xlsx');
-    assert.equal(await fetch(url+'/private/snapshot.json').then(r=>r.ok),false);
+    const response = await fetch(url+'/'+probe.replaceAll('\\','/'),{headers:{Accept:'application/json'}});
+    assert.equal(response.status,403);
+    assert.doesNotMatch(await response.text(),/kanban-private-test/);
   } finally {
     await browser?.close();
     server.kill();
+    await rm(probe,{force:true});
+    await rmdir(probeDir);
   }
 });
