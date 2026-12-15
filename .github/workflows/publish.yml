@@ -1,3 +1,4 @@
+# Publicação oficial do Kanban V2. A implantação exige build e testes aprovados.
 name: Publicar Kanban
 on:
   workflow_dispatch:
