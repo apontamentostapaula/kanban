@@ -23,9 +23,12 @@ test('Edge handler rejects unsigned batches and forwards valid commits', async (
     const timestamp=String(Date.now());
     const payload=JSON.stringify({action:'commit',source:'SOFAS',observed:Number(timestamp),bucket:4,rows:[{id:'0001',hash:'a'.repeat(64),data:{N_SERIE:'0001'}}]});
     const signature=createHmac('sha256',key).update(timestamp+'.'+payload).digest('hex');
-    const send=(body:string,mac:string)=>handler(new Request('https://edge.invalid',{method:'POST',body,headers:{'x-sp-time':timestamp,'x-sp-signature':mac}}));
+    const send=(body:string,mac:string,time=timestamp)=>handler(new Request('https://edge.invalid',{method:'POST',body,headers:{'x-sp-time':time,'x-sp-signature':mac}}));
     assert.equal((await send(payload,'a'.repeat(64))).status,401);
     assert.equal((await send(payload+' ',signature)).status,401);
+    const expired=String(Number(timestamp)-181000);
+    const expiredSignature=createHmac('sha256',key).update(expired+'.'+payload).digest('hex');
+    assert.equal((await send(payload,expiredSignature,expired)).status,401);
     assert.deepEqual(await (await send(payload,signature)).json(),{changed:1});
     assert.equal(commits,1);
   } finally {
