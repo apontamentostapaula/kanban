@@ -19,7 +19,7 @@ PASS indica o cenário descrito na coluna observada no ambiente informado. BLOCK
 | KPI-13 | Snapshot antigo sem PRD → Histórico global rotulado | Pendente de evidência integral | — | BLOCKED |
 | KPI-14 | Sessão ligada a sofá com dois cartões → Sessão contada uma vez | Pendente de evidência integral | — | BLOCKED |
 | PERF-01 | primeira carga V1/V2 | Pendente de evidência integral | — | BLOCKED |
-| PERF-02 | filtro PRD p50/p95 | p95 de 1,27 ms no cálculo combinado em memória, sem DOM ou rede | scripts/benchmark-domain.mjs | PASS |
+| PERF-02 | filtro PRD p50/p95 | p95 de 0,71 ms no cálculo combinado em memória, sem DOM ou rede | scripts/benchmark-domain.mjs | PASS |
 | PERF-03 | digitação | Pendente de evidência integral | — | BLOCKED |
 | PERF-04 | filtros combinados | Pendente de evidência integral | — | BLOCKED |
 | PERF-05 | memória com múltiplas posições | Pendente de evidência integral | — | BLOCKED |

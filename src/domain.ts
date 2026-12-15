@@ -6,49 +6,61 @@ export const isActive = (row: Row) => ['true', 'sim', '1'].includes(normalize(ro
 export const dayInFactory = (date = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(date);
 export const dateOnly = (value: unknown) => String(value ?? '').match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? '';
 export function groupCards(records: RecordSource[]): Card[] {
-  const controls = new Map<string, Row[]>();
+  const controls = new Map<string, {id:string;row:Row}[]>();
   const sofas = new Map<string,Row>();
   for (const {source, id, data} of records) {
     if (source === 'SOFAS') sofas.set(id,data);
     if (source !== 'CONTROLE_OPERACOES') continue;
     const serial = String(data.N_SERIE);
     const rows = controls.get(serial) ?? [];
-    rows.push({...data,ID_CONTROLE:id});
+    rows.push({id,row:data});
     controls.set(serial, rows);
   }
   return [...sofas].map(([id,sofa])=>{
-    const history=controls.get(id)??[];
+    const entries=controls.get(id)??[];
     const issues=new Set<string>();
-    const consolidated=new Map<string,Row>();
+    const consolidated=new Map<string,{id:string;row:Row;state:string}>();
     const unresolved=new Set<string>();
-    for(const row of history){
+    for(const {id:controlId,row} of entries){
       const op=String(row.OPERACAO??'');
       if(!op){issues.add('Controle sem operação');continue;}
-      const state=normalize(row.SITUACAO);
+      const state=controlState(row);
       if(!openStates.has(state)&&state!=='concluido') issues.add(`Situação desconhecida em ${op}`);
       const previous=consolidated.get(op);
       if(previous){
         issues.add(`Mais de um controle em ${op}`);
-        const order=controlDate(row).localeCompare(controlDate(previous));
-        if(order===0 && (state!==normalize(previous.SITUACAO)||isRework(row)!==isRework(previous))){
+        const date=controlDate(row);
+        const previousDate=controlDate(previous.row);
+        const order=date===previousDate?0:date>previousDate?1:-1;
+        if(order===0 && (state!==previous.state||isRework(row)!==isRework(previous.row))){
           unresolved.add(op);
         }
         if(order>0) unresolved.delete(op);
-        if(order<0 || order===0 && String(row.ID_CONTROLE)<=String(previous.ID_CONTROLE)) continue;
+        if(order<0 || order===0 && controlId<=previous.id) continue;
       }
-      consolidated.set(op,row);
+      consolidated.set(op,{id:controlId,row,state});
     }
     for(const op of unresolved) issues.add(`Conflito sem ordem temporal em ${op}`);
-    const current=[...consolidated.values()].filter(row=>!unresolved.has(String(row.OPERACAO)));
-    const positions=current.filter(row=>openStates.has(normalize(row.SITUACAO)));
+    const current:Row[]=[];
+    const positions:Row[]=[];
+    for(const [op,{row,state}] of consolidated){
+      if(unresolved.has(op))continue;
+      current.push(row);
+      if(openStates.has(state))positions.push(row);
+    }
     if(positions.length && ['entregue','cancelado'].includes(normalize(sofa.STATUS_ORIGEM))) issues.add('Carteira encerrada com operação aberta');
-    return {id,sofa,controls:history,consolidated:current,positions,issues:[...issues]};
+    return {id,sofa,controls:entries.map(entry=>entry.row),consolidated:current,positions,issues:[...issues]};
   });
 }
 const openStates=new Set(['em_execucao','pausado','parcial','pendente']);
+const sourceStates=new Map([
+  ['EM_EXECUCAO','em_execucao'],['PAUSADO','pausado'],['PARCIAL','parcial'],
+  ['PENDENTE','pendente'],['CONCLUIDO','concluido'],
+]);
+const controlState=(row:Row)=>sourceStates.get(String(row.SITUACAO))??normalize(row.SITUACAO);
 const controlDate=(row:Row)=>String(row.DATA_HORA_ULTIMA_ACAO??row.DATA_HORA_CONCLUSAO??row.DATA_HORA_PRIMEIRO_INICIO??'');
 export const currentControls=(card:Card)=>card.positions;
-export const executing=(rows:Row[])=>rows.filter(row=>normalize(row.SITUACAO)==='em_execucao');
+export const executing=(rows:Row[])=>rows.filter(row=>controlState(row)==='em_execucao');
 export const isRework=(row:Row)=>normalize(row.TIPO_PROCESSO)==='retrabalho';
 export const latestCompleted=(card:Card)=>card.controls.filter(r=>normalize(r.SITUACAO)==='concluido').sort((a,b)=>controlDate(b).localeCompare(controlDate(a)))[0];
 export function productionCompleted(card:Card, approvedRoute?:readonly string[]){
@@ -61,6 +73,12 @@ export const productionLabel=(card:Card)=>card.positions.length?'Em andamento':c
 export const prdOf=(card:Card)=>String(card.sofa.PRD??'').trim();
 export type PrdFilter={values:string[];includeUnassigned:boolean};
 export const emptyPrd:PrdFilter={values:[],includeUnassigned:false};
+export function restorePrd(value:unknown):PrdFilter {
+  if(!value || typeof value!=='object')return emptyPrd;
+  const {values,includeUnassigned}=value as Partial<PrdFilter>;
+  return {values:Array.isArray(values)?[...new Set(values.filter(item=>typeof item==='string'&&item.length))]:[],
+    includeUnassigned:includeUnassigned===true};
+}
 export function matchesPrd(prd:string,filter:PrdFilter){
   return !filter.values.length&&!filter.includeUnassigned || (prd ? filter.values.includes(prd) : filter.includeUnassigned);
 }

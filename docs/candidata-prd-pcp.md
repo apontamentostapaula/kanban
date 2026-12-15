@@ -36,12 +36,14 @@ Comandos executados localmente: `node --test src/*.test.ts` no baseline, `pnpm t
 
 | Sofás / controles | Agrupar p50 / p95 (ms) | Filtrar e medir p50 / p95 (ms) | RSS (MiB) |
 | --- | --- | --- | --- |
-| 500 / 3.000 | 2,34 / 6,09 | 0,62 / 1,27 | 75 |
-| 2.500 / 25.000 | 22,25 / 41,08 | 4,78 / 16,79 | 263 |
-| 10.000 / 110.000 | 182,48 / 435,78 | 31,54 / 60,10 | 453 |
+| 500 / 3.000 | 1,20 / 3,01 | 0,40 / 0,71 | 74 |
+| 2.500 / 25.000 | 7,73 / 12,72 | 1,84 / 2,76 | 248 |
+| 10.000 / 110.000 | 38,63 / 67,32 | 8,85 / 13,90 | 429 |
 
 Windows x64, Intel i5-1135G7, Node 24.22.3, 30 repetições após 3 aquecimentos. Medição em memória, sem rede, DOM ou sessões. RSS é do processo ao final de cada cenário e inclui retenção da máquina virtual JavaScript entre repetições. Não equivale a memória do navegador. O bundle inicial medido foi de cerca de 79 kB em gzip.
 
-A candidata ainda precisa de comparação V1/V2 no ambiente de referência, testes reais de perfis e API hospedada, latência e egress, execução prolongada, verificação do Apps Script implantado via versão reproduzível, conferência do sincronizador PCP e captura de homologação. A política Auth de senhas vazadas continua como pendência de operação. O advisor consultado corresponde ao schema implantado antes da candidata.
+A comparação em memória, reproduzível com `node scripts/benchmark-comparison.mjs`, obteve p95 V1/V2 de 0,75/2,56 ms, 2,98/10,64 ms e 24,03/82,44 ms. A V2 consolida e valida posições, trabalho que a V1 não executava. Embora os tempos absolutos estejam abaixo das metas locais propostas, a comparação deu regressão superior a 10%. O gate pede medição no ambiente de referência e aceite explícito caso a diferença persista.
+
+A candidata ainda precisa de testes reais de perfis e API hospedada, latência e egress, execução prolongada, verificação do Apps Script implantado via versão reproduzível, conferência do sincronizador PCP e captura de homologação. A política Auth de senhas vazadas continua como pendência de operação. O advisor consultado corresponde ao schema implantado antes da candidata.
 
 Referências técnicas [changelog Supabase](https://supabase.com/changelog) e [RLS Supabase](https://supabase.com/docs/guides/database/postgres/row-level-security).
