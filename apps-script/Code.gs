@@ -113,11 +113,12 @@ function lerKanban(sheet,key) {
       const header=headers[col];
       if (!header || header==='DATA_ULTIMA_SINCRONIZACAO') continue;
       const value=row[col];
-      if (value instanceof Date) {
+      if (['N_SERIE','PV','PRD'].includes(header)) {
+        data[header]=String(display[index][col]??'').trim() || null;
+      } else if (value instanceof Date) {
         if (['INICIO','FIM','TEMPO_BRUTO','TEMPO_INTERVALOS','TEMPO_LIQUIDO'].includes(header)) data[header]=display[index][col];
         else data[header]=Utilities.formatDate(value,KANBAN_TZ,header==='DATA'||header==='DATA_ENTREGA'?'yyyy-MM-dd':"yyyy-MM-dd'T'HH:mm:ss");
-      } else if (['N_SERIE','PV'].includes(header)) data[header]=display[index][col].trim() || null;
-      else data[header]=value===''?null:value;
+      } else data[header]=value===''?null:value;
     }
     const id=String(data[key]??'').trim();
     if (!id || ids.has(id)) throw new Error('Chave ausente ou duplicada');
